@@ -1,0 +1,10 @@
+{
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "none",
+  "printWidth": 100,
+  "overrides": [
+    { "files": "backend/**/*.{js,cjs,mjs}", "options": { "tabWidth": 4 } },
+    { "files": "frontend/**", "options": { "tabWidth": 2 } }
+  ]
+}
