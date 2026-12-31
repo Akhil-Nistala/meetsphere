@@ -72,14 +72,16 @@ const removeFromRoom = async (io, socket) => {
 // Wraps a socket event handler so a thrown error or rejected promise is
 // logged (and optionally reported to the client) instead of becoming an
 // unhandled rejection.
-const safeHandler = (eventName, handler, onError) => async (...args) => {
-    try {
-        await handler(...args);
-    } catch (err) {
-        console.error(`Socket handler "${eventName}" failed:`, err.message);
-        onError?.(err);
-    }
-};
+const safeHandler =
+    (eventName, handler, onError) =>
+    async (...args) => {
+        try {
+            await handler(...args);
+        } catch (err) {
+            console.error(`Socket handler "${eventName}" failed:`, err.message);
+            onError?.(err);
+        }
+    };
 
 export const connectToSocket = (server) => {
     const io = new Server(server, {
@@ -97,54 +99,77 @@ export const connectToSocket = (server) => {
         const on = (eventName, handler, onError) =>
             socket.on(eventName, safeHandler(eventName, handler, onError));
 
-        on("join-room", async (payload) => {
-            const meetingCode = payload?.meetingCode;
-            if (typeof meetingCode !== "string" || !meetingCode) return;
+        on(
+            "join-room",
+            async (payload) => {
+                const meetingCode = payload?.meetingCode;
+                if (typeof meetingCode !== "string" || !meetingCode) return;
 
-            // Already in this room — ignore the duplicate join.
-            if (socketSessions[socket.id]?.meetingCode === meetingCode) return;
+                // Already in this room — ignore the duplicate join.
+                if (socketSessions[socket.id]?.meetingCode === meetingCode) return;
 
-            const meeting = await Meeting.findOne({ meetingCode, status: "active" });
-            if (!meeting) {
-                socket.emit("room-error", { message: "Meeting not found or already ended" });
-                return;
-            }
+                const meeting = await Meeting.findOne({ meetingCode, status: "active" });
+                if (!meeting) {
+                    socket.emit("room-error", { message: "Meeting not found or already ended" });
+                    return;
+                }
 
-            // Re-check after the await: a concurrent join for the same room may
-            // have completed while the lookup was in flight.
-            if (socketSessions[socket.id]?.meetingCode === meetingCode) return;
+                // Re-check after the await: a concurrent join for the same room may
+                // have completed while the lookup was in flight.
+                if (socketSessions[socket.id]?.meetingCode === meetingCode) return;
 
-            // Switching rooms: leave the previous one first. Not awaited on purpose —
-            // removeFromRoom clears all in-memory state synchronously before its
-            // (best-effort) DB write, so the rest of this join runs without
-            // yielding and can't interleave with another join.
-            if (socketSessions[socket.id]) {
-                removeFromRoom(io, socket);
-            }
+                // Switching rooms: leave the previous one first. Not awaited on purpose —
+                // removeFromRoom clears all in-memory state synchronously before its
+                // (best-effort) DB write, so the rest of this join runs without
+                // yielding and can't interleave with another join.
+                if (socketSessions[socket.id]) {
+                    removeFromRoom(io, socket);
+                }
 
-            socket.join(meetingCode);
+                socket.join(meetingCode);
 
-            connections[meetingCode] = connections[meetingCode] || [];
-            connections[meetingCode].push(socket.id);
+                connections[meetingCode] = connections[meetingCode] || [];
+                connections[meetingCode].push(socket.id);
 
-            roomParticipants[meetingCode] = roomParticipants[meetingCode] || new Map();
-            roomParticipants[meetingCode].set(socket.id, { userId, name, micOn: true, cameraOn: true });
+                roomParticipants[meetingCode] = roomParticipants[meetingCode] || new Map();
+                roomParticipants[meetingCode].set(socket.id, {
+                    userId,
+                    name,
+                    micOn: true,
+                    cameraOn: true
+                });
 
-            socketSessions[socket.id] = { meetingCode, meetingId: meeting._id.toString(), userId, name };
+                socketSessions[socket.id] = {
+                    meetingCode,
+                    meetingId: meeting._id.toString(),
+                    userId,
+                    name
+                };
 
-            // Send the joining client the full current roster (for the participant panel)
-            // and the list of socket ids already in the room (for the WebRTC mesh setup).
-            socket.emit(
-                "participant-list",
-                Array.from(roomParticipants[meetingCode].entries()).map(([socketId, p]) => ({ socketId, ...p }))
-            );
+                // Send the joining client the full current roster (for the participant panel)
+                // and the list of socket ids already in the room (for the WebRTC mesh setup).
+                socket.emit(
+                    "participant-list",
+                    Array.from(roomParticipants[meetingCode].entries()).map(([socketId, p]) => ({
+                        socketId,
+                        ...p
+                    }))
+                );
 
-            for (const socketId of connections[meetingCode]) {
-                io.to(socketId).emit("user-joined", socket.id, connections[meetingCode]);
-            }
+                for (const socketId of connections[meetingCode]) {
+                    io.to(socketId).emit("user-joined", socket.id, connections[meetingCode]);
+                }
 
-            socket.to(meetingCode).emit("participant-joined", { socketId: socket.id, userId, name, micOn: true, cameraOn: true });
-        }, () => socket.emit("room-error", { message: "Could not join meeting, please try again" }));
+                socket.to(meetingCode).emit("participant-joined", {
+                    socketId: socket.id,
+                    userId,
+                    name,
+                    micOn: true,
+                    cameraOn: true
+                });
+            },
+            () => socket.emit("room-error", { message: "Could not join meeting, please try again" })
+        );
 
         // Only relay signaling between sockets in the same meeting — otherwise
         // any authenticated user could push SDP/ICE at arbitrary socket ids.
@@ -196,7 +221,9 @@ export const connectToSocket = (server) => {
                 participant.cameraOn = cameraOn;
             }
 
-            socket.to(meetingCode).emit("participant-state", { socketId: socket.id, micOn, cameraOn });
+            socket
+                .to(meetingCode)
+                .emit("participant-state", { socketId: socket.id, micOn, cameraOn });
 
             Participant.findOneAndUpdate(
                 { meeting: meetingId, user: userId, leftAt: null },

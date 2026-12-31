@@ -75,8 +75,12 @@ function History() {
         meetings.map((meeting) => (
           <Card key={meeting.meetingCode} variant="outlined" style={{ margin: "10px 20px" }}>
             <CardContent>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <Typography sx={{ fontSize: 16, fontWeight: 600 }}>{meeting.meetingCode}</Typography>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
+                <Typography sx={{ fontSize: 16, fontWeight: 600 }}>
+                  {meeting.meetingCode}
+                </Typography>
                 <Chip
                   label={meeting.status === "active" ? "Active" : "Ended"}
                   color={meeting.status === "active" ? "success" : "default"}
@@ -86,9 +90,15 @@ function History() {
               <Typography sx={{ mt: 1 }} color="text.secondary">
                 Host: {meeting.host?.name ?? "Unknown"}
               </Typography>
-              <Typography color="text.secondary">Started: {formatDate(meeting.startedAt)}</Typography>
-              <Typography color="text.secondary">Duration: {formatDuration(meeting.durationSeconds)}</Typography>
-              <Typography color="text.secondary">Participants: {meeting.participantCount}</Typography>
+              <Typography color="text.secondary">
+                Started: {formatDate(meeting.startedAt)}
+              </Typography>
+              <Typography color="text.secondary">
+                Duration: {formatDuration(meeting.durationSeconds)}
+              </Typography>
+              <Typography color="text.secondary">
+                Participants: {meeting.participantCount}
+              </Typography>
             </CardContent>
           </Card>
         ))

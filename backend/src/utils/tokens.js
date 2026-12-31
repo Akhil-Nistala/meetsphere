@@ -16,9 +16,13 @@ export const verifySessionToken = (token) => jwt.verify(token, process.env.JWT_S
 // proxy, where the cookie is sent, and passes it in the handshake. `purpose`
 // keeps it from being usable anywhere else.
 export const signSocketToken = (user) =>
-    jwt.sign({ id: user.id, username: user.username, name: user.name, purpose: "socket" }, process.env.JWT_SECRET, {
-        expiresIn: "1m"
-    });
+    jwt.sign(
+        { id: user.id, username: user.username, name: user.name, purpose: "socket" },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: "1m"
+        }
+    );
 
 // httpOnly: page JavaScript can't read the token, so an XSS bug can't steal it.
 // secure: HTTPS-only in production.

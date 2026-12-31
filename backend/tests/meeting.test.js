@@ -23,7 +23,9 @@ const mockMessage = {
 };
 
 jest.unstable_mockModule("../src/models/meeting.model.js", () => ({ Meeting: mockMeeting }));
-jest.unstable_mockModule("../src/models/participant.model.js", () => ({ Participant: mockParticipant }));
+jest.unstable_mockModule("../src/models/participant.model.js", () => ({
+    Participant: mockParticipant
+}));
 jest.unstable_mockModule("../src/models/message.model.js", () => ({ Message: mockMessage }));
 
 const request = (await import("supertest")).default;
@@ -42,7 +44,10 @@ const chainableQuery = (result) => {
 
 // The session JWT travels in the httpOnly "token" cookie.
 const authCookie = (overrides = {}) => {
-    const token = jwt.sign({ id: "user1", username: "alice", name: "Alice", ...overrides }, process.env.JWT_SECRET);
+    const token = jwt.sign(
+        { id: "user1", username: "alice", name: "Alice", ...overrides },
+        process.env.JWT_SECRET
+    );
     return `token=${token}`;
 };
 
@@ -53,7 +58,9 @@ describe("auth middleware", () => {
     });
 
     it("rejects requests with a garbage token", async () => {
-        const res = await request(app).post("/api/v1/meetings").set("Cookie", "token=not-a-real-token");
+        const res = await request(app)
+            .post("/api/v1/meetings")
+            .set("Cookie", "token=not-a-real-token");
         expect(res.status).toBe(401);
     });
 });
@@ -171,7 +178,10 @@ describe("POST /api/v1/meetings/:code/end", () => {
     });
 
     it("blocks a non-host from ending the meeting", async () => {
-        mockMeeting.findOne.mockResolvedValue({ _id: "m1", host: { toString: () => "someone-else" } });
+        mockMeeting.findOne.mockResolvedValue({
+            _id: "m1",
+            host: { toString: () => "someone-else" }
+        });
 
         const res = await request(app)
             .post("/api/v1/meetings/abc-defg-hij/end")
@@ -209,6 +219,9 @@ describe("GET /api/v1/meetings/history", () => {
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
         expect(res.body.total).toBe(1);
-        expect(res.body.data[0]).toMatchObject({ meetingCode: "abc-defg-hij", participantCount: 2 });
+        expect(res.body.data[0]).toMatchObject({
+            meetingCode: "abc-defg-hij",
+            participantCount: 2
+        });
     });
 });

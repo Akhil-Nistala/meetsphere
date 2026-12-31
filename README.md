@@ -6,14 +6,14 @@ This README is meant to be self-sufficient — a reader (human or agent) should 
 
 ## Stack
 
-| Layer | Tech |
-| --- | --- |
-| Frontend | React 19, Vite, React Router 7, MUI 9, Axios, Socket.IO client |
-| Backend | Node.js (ESM), Express 4, Socket.IO 4, Mongoose 8 (MongoDB) |
-| Auth | JWT (7-day expiry) in an httpOnly cookie + bcrypt-hashed passwords |
-| Validation | Zod (HTTP request bodies/params/query + Socket.IO payloads) |
-| Video | WebRTC (`RTCPeerConnection`), STUN-only (Google's public STUN server), signaling relayed over Socket.IO |
-| Testing | Jest + Supertest (backend), model layer mocked — no live DB needed to run tests |
+| Layer      | Tech                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Frontend   | React 19, Vite, React Router 7, MUI 9, Axios, Socket.IO client                                          |
+| Backend    | Node.js (ESM), Express 4, Socket.IO 4, Mongoose 8 (MongoDB)                                             |
+| Auth       | JWT (7-day expiry) in an httpOnly cookie + bcrypt-hashed passwords                                      |
+| Validation | Zod (HTTP request bodies/params/query + Socket.IO payloads)                                             |
+| Video      | WebRTC (`RTCPeerConnection`), STUN-only (Google's public STUN server), signaling relayed over Socket.IO |
+| Testing    | Jest + Supertest (backend), model layer mocked — no live DB needed to run tests                         |
 
 No TypeScript, no frontend state management library beyond React Context.
 
@@ -92,7 +92,7 @@ meetsphere/
    - 404s if the code doesn't exist, 410s if the meeting has already ended,
    - creates a **new** `Participant` document for this session (see [Design note: why a new record per join](#design-note-why-a-new-participant-record-per-join)),
    - returns the current active-participant roster and the last 50 persisted chat messages so a (re)joining client isn't starting from a blank slate.
-   Only after this REST call succeeds does the client open a Socket.IO connection and emit `join-room` to enter the real-time mesh. The socket connects to the backend directly (the frontend host's `/api` proxy can't carry WebSockets), so the session cookie isn't sent with it. Instead, before every connection attempt the client fetches a one-minute socket token from `GET /api/v1/auth/socket-token` (which goes through the proxy, with the cookie) and passes it in `socket.handshake.auth.token`. An `io.use()` middleware verifies it before any event is processed.
+     Only after this REST call succeeds does the client open a Socket.IO connection and emit `join-room` to enter the real-time mesh. The socket connects to the backend directly (the frontend host's `/api` proxy can't carry WebSockets), so the session cookie isn't sent with it. Instead, before every connection attempt the client fetches a one-minute socket token from `GET /api/v1/auth/socket-token` (which goes through the proxy, with the cookie) and passes it in `socket.handshake.auth.token`. An `io.use()` middleware verifies it before any event is processed.
 5. **The call itself (`MeetingRoom.jsx`)** — a manual mesh-topology WebRTC implementation, keyed by `meetingCode` (not the raw URL, which was the old, more fragile behavior):
    - The server (`socketManager.js`) tracks room membership in memory (`connections[meetingCode]`, `roomParticipants[meetingCode]`) and broadcasts `user-joined`/`participant-joined` to the room.
    - Each client creates one `RTCPeerConnection` per other participant, exchanges SDP offers/answers and ICE candidates via the `signal` event (relayed peer-to-peer through the server, not stored), and attaches local media via the **deprecated** `addStream`/`onaddstream` APIs (see [Known gaps](#known-gaps--tradeoffs)).
@@ -121,23 +121,23 @@ The socket isn't exposed to cross-site WebSocket hijacking either: it doesn't au
 
 **`/api/v1/auth`**
 
-| Method | Path | Body | Success | Failure |
-| --- | --- | --- | --- | --- |
-| POST | `/register` | `{ name, username, password }` (Zod-validated: username ≥3 chars, password ≥6 chars) | `201 { success, message }` | `400` validation, `409` username taken |
-| POST | `/login` | `{ username, password }` | `200 { success, user: { id, username, name } }` + httpOnly `token` cookie | `400` validation, `401` wrong username or password |
-| POST | `/logout` | — | `200 { success, message }`; clears the cookie | — |
-| GET | `/me` | — (cookie) | `200 { success, user: { id, username, name } }` | `401` not logged in |
-| GET | `/socket-token` | — (cookie) | `200 { success, token }`: a one-minute JWT for the Socket.IO handshake | `401` not logged in |
+| Method | Path            | Body                                                                                 | Success                                                                   | Failure                                            |
+| ------ | --------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------- |
+| POST   | `/register`     | `{ name, username, password }` (Zod-validated: username ≥3 chars, password ≥6 chars) | `201 { success, message }`                                                | `400` validation, `409` username taken             |
+| POST   | `/login`        | `{ username, password }`                                                             | `200 { success, user: { id, username, name } }` + httpOnly `token` cookie | `400` validation, `401` wrong username or password |
+| POST   | `/logout`       | —                                                                                    | `200 { success, message }`; clears the cookie                             | —                                                  |
+| GET    | `/me`           | — (cookie)                                                                           | `200 { success, user: { id, username, name } }`                           | `401` not logged in                                |
+| GET    | `/socket-token` | — (cookie)                                                                           | `200 { success, token }`: a one-minute JWT for the Socket.IO handshake    | `401` not logged in                                |
 
 **`/api/v1/meetings`** (all routes require the `token` cookie)
 
-| Method | Path | Body / Query | Success | Failure |
-| --- | --- | --- | --- | --- |
-| POST | `/` | — | `201 { success, meeting: { meetingCode, host, status, startedAt } }` | `401` |
-| POST | `/:code/join` | — | `200 { success, meeting: { meetingCode, host, status, startedAt, isHost }, participants: [...], messages: [...] }` | `401`, `404` unknown code, `410` meeting already ended |
-| POST | `/:code/leave` | — | `200 { success, message }` | `401`, `404` |
-| POST | `/:code/end` | — | `200 { success, message, endedAt }` | `401`, `403` not the host, `404` |
-| GET | `/history` | `?page=1&limit=10` (Zod-coerced, `limit` capped at 50) | `200 { success, data: [{ meetingCode, host, status, startedAt, endedAt, durationSeconds, participantCount }], page, limit, total, totalPages }` | `401` |
+| Method | Path           | Body / Query                                           | Success                                                                                                                                         | Failure                                                |
+| ------ | -------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| POST   | `/`            | —                                                      | `201 { success, meeting: { meetingCode, host, status, startedAt } }`                                                                            | `401`                                                  |
+| POST   | `/:code/join`  | —                                                      | `200 { success, meeting: { meetingCode, host, status, startedAt, isHost }, participants: [...], messages: [...] }`                              | `401`, `404` unknown code, `410` meeting already ended |
+| POST   | `/:code/leave` | —                                                      | `200 { success, message }`                                                                                                                      | `401`, `404`                                           |
+| POST   | `/:code/end`   | —                                                      | `200 { success, message, endedAt }`                                                                                                             | `401`, `403` not the host, `404`                       |
+| GET    | `/history`     | `?page=1&limit=10` (Zod-coerced, `limit` capped at 50) | `200 { success, data: [{ meetingCode, host, status, startedAt, endedAt, durationSeconds, participantCount }], page, limit, total, totalPages }` | `401`                                                  |
 
 Every error response has the shape `{ success: false, message, errors? }` (`errors` present only for Zod validation failures — see `middleware/errorHandler.js`). Unhandled/unexpected errors are logged server-side and returned as a generic `500` so internals never leak to the client.
 
@@ -145,17 +145,17 @@ Every error response has the shape `{ success: false, message, errors? }` (`erro
 
 **Handshake auth:** the client connects with `io(url, { auth: callback })`, where the callback fetches a fresh one-minute token from `/auth/socket-token` for every (re)connection attempt. An `io.use()` middleware verifies the JWT (and that its `purpose` is `"socket"`) before any event handler runs, and rejects the connection outright if it's missing/invalid. `socket.data.user` (`{ id, username, name }`) is then trusted for the lifetime of that connection.
 
-Live room membership state is entirely in-memory (`connections`, `roomParticipants`, `socketSessions`) — restarting the backend drops active *signaling* state, but `Participant`/`Message`/`Meeting` documents already written to MongoDB are unaffected.
+Live room membership state is entirely in-memory (`connections`, `roomParticipants`, `socketSessions`) — restarting the backend drops active _signaling_ state, but `Participant`/`Message`/`Meeting` documents already written to MongoDB are unaffected.
 
-| Event | Direction | Payload | Behavior |
-| --- | --- | --- | --- |
-| `join-room` | client → server | `{ meetingCode }` | Verifies the meeting is `active`, joins the Socket.IO room, adds the socket to the in-memory roster, replies to the joining socket with `participant-list` (full current roster) and to the rest of the room with `user-joined`/`participant-joined` |
-| `signal` | client ↔ server | `(toSocketId, message)` | Pure relay: server re-emits `signal(fromSocketId, message)` to `toSocketId`. `message` is a JSON string of `{ sdp }` or `{ ice }` |
-| `chat-message` | client → server | `{ text }` (Zod-validated, 1–2000 chars) | Broadcasts `chat-message({ text, senderName, senderSocketId, createdAt })` to the room and persists a `Message` document |
-| `media-state` | client → server | `{ micOn, cameraOn }` (Zod-validated) | Broadcasts `participant-state({ socketId, micOn, cameraOn })` to the rest of the room and best-effort updates the sender's `Participant` document |
-| `end-meeting` | client → server | — | Only acts if the caller is the meeting's host (re-checked server-side against the DB); broadcasts `meeting-ended` to the room and clears the room's in-memory state. The REST `/end` call is what actually persists "ended" — this is just the live notification |
-| `leave-room` | client → server | — | Explicit-leave path; same cleanup as `disconnect` |
-| `disconnect` | client → server (built-in) | — | Removes the socket from its room, broadcasts `user-left`/`participant-left`, and best-effort marks that `Participant` session's `leftAt` — so an abrupt tab close/network drop still gets recorded, not just an explicit "Leave" click |
+| Event          | Direction                  | Payload                                  | Behavior                                                                                                                                                                                                                                                         |
+| -------------- | -------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `join-room`    | client → server            | `{ meetingCode }`                        | Verifies the meeting is `active`, joins the Socket.IO room, adds the socket to the in-memory roster, replies to the joining socket with `participant-list` (full current roster) and to the rest of the room with `user-joined`/`participant-joined`             |
+| `signal`       | client ↔ server            | `(toSocketId, message)`                  | Pure relay: server re-emits `signal(fromSocketId, message)` to `toSocketId`. `message` is a JSON string of `{ sdp }` or `{ ice }`                                                                                                                                |
+| `chat-message` | client → server            | `{ text }` (Zod-validated, 1–2000 chars) | Broadcasts `chat-message({ text, senderName, senderSocketId, createdAt })` to the room and persists a `Message` document                                                                                                                                         |
+| `media-state`  | client → server            | `{ micOn, cameraOn }` (Zod-validated)    | Broadcasts `participant-state({ socketId, micOn, cameraOn })` to the rest of the room and best-effort updates the sender's `Participant` document                                                                                                                |
+| `end-meeting`  | client → server            | —                                        | Only acts if the caller is the meeting's host (re-checked server-side against the DB); broadcasts `meeting-ended` to the room and clears the room's in-memory state. The REST `/end` call is what actually persists "ended" — this is just the live notification |
+| `leave-room`   | client → server            | —                                        | Explicit-leave path; same cleanup as `disconnect`                                                                                                                                                                                                                |
+| `disconnect`   | client → server (built-in) | —                                        | Removes the socket from its room, broadcasts `user-left`/`participant-left`, and best-effort marks that `Participant` session's `leftAt` — so an abrupt tab close/network drop still gets recorded, not just an explicit "Leave" click                           |
 
 There is no room capacity limit and no SFU — this is intentionally a minimal signaling layer for small calls (see [Known gaps](#known-gaps--tradeoffs)).
 
@@ -175,20 +175,20 @@ All four have Mongoose `timestamps: true`; `Meeting` and `Participant`/`Message`
 
 **`backend/.env`** (copy from `backend/.env.example`)
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `8000` | HTTP/Socket.IO listen port |
-| `MONGO_URI` | *(required)* | MongoDB connection string |
-| `CLIENT_ORIGIN` | request origin (API), `*` (Socket.IO) | Allowed CORS origin for the Express API and Socket.IO. The API's CORS is credentialed, so set this to the real frontend URL in production |
-| `JWT_SECRET` | *(required)* | Signing secret for auth tokens — `server.js` refuses to start without it |
-| `COOKIE_SAMESITE` | `lax` in dev, `none` in production | `SameSite` for the auth cookie; `render.yaml` sets `lax` because Vercel proxies `/api` on the same site |
+| Variable          | Default                               | Purpose                                                                                                                                   |
+| ----------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`            | `8000`                                | HTTP/Socket.IO listen port                                                                                                                |
+| `MONGO_URI`       | _(required)_                          | MongoDB connection string                                                                                                                 |
+| `CLIENT_ORIGIN`   | request origin (API), `*` (Socket.IO) | Allowed CORS origin for the Express API and Socket.IO. The API's CORS is credentialed, so set this to the real frontend URL in production |
+| `JWT_SECRET`      | _(required)_                          | Signing secret for auth tokens — `server.js` refuses to start without it                                                                  |
+| `COOKIE_SAMESITE` | `lax` in dev, `none` in production    | `SameSite` for the auth cookie; `render.yaml` sets `lax` because Vercel proxies `/api` on the same site                                   |
 
 **`frontend/.env`** (copy from `frontend/.env.example`)
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:8000` in dev, `""` (same origin) in production builds | Base URL for REST calls; `/api/v1` is appended |
-| `VITE_SOCKET_URL` | falls back to `VITE_API_URL`, then the page's origin | Backend URL for Socket.IO. Needed in production, where REST goes through the Vercel proxy but the socket must connect to Render directly |
+| Variable          | Default                                                                 | Purpose                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`    | `http://localhost:8000` in dev, `""` (same origin) in production builds | Base URL for REST calls; `/api/v1` is appended                                                                                           |
+| `VITE_SOCKET_URL` | falls back to `VITE_API_URL`, then the page's origin                    | Backend URL for Socket.IO. Needed in production, where REST goes through the Vercel proxy but the socket must connect to Render directly |
 
 ## Running locally
 
@@ -227,10 +227,10 @@ Pre-existing, deliberate tradeoffs — listed so a future contributor (or agent)
 
 - **JWTs aren't revocable.** They're stateless by design (no DB lookup on every request), which means there's no logout-everywhere/revoke-this-token capability — logout clears the cookie in that browser, but a copied token stays valid for the rest of its 7-day life. Short-lived access tokens with refresh tokens, or a server-side session store, would be the next step if this mattered in production.
 - **Body-less POSTs rely on SameSite alone.** `POST /meetings`, `/meetings/:code/join`, `/leave`, `/end` and `/auth/logout` take no body, so the JSON-only rule doesn't apply to them; `SameSite=Lax` is what stops a forged one. If `COOKIE_SAMESITE` were ever set to `none`, an `Origin` header check on write requests would be needed to keep CSRF protection airtight.
-- **Meeting codes are unauthenticated invite links, effectively.** Anyone who knows/guesses a meeting code and has *any* valid account can join — there's no host approval / waiting room / per-meeting allowlist.
+- **Meeting codes are unauthenticated invite links, effectively.** Anyone who knows/guesses a meeting code and has _any_ valid account can join — there's no host approval / waiting room / per-meeting allowlist.
 - **WebRTC uses the deprecated `addStream`/`onaddstream` API pair** instead of `addTrack`/`ontrack`. Still functional in current Chrome/Firefox/Safari but removed from the spec; migrating needs live multi-browser testing since track-level renegotiation behaves differently.
 - **STUN only, no TURN server** — calls between peers on restrictive/symmetric NATs may fail to establish a direct connection. Adding a TURN server (e.g. coturn, or a managed provider) would fix this.
-- **In-memory *signaling* state** (`connections`/`roomParticipants`/`socketSessions` in `socketManager.js`) lives only in the Node process's memory — multiple backend instances behind a load balancer would each have a disjoint view of who's connected to which room. (Note this is narrower than it used to be: meeting/participant/chat *data* is now in MongoDB and survives a restart; only the live "who's currently connected" mesh state is in-memory.) Scaling horizontally would need Socket.IO's Redis adapter or similar — deliberately not added here since this project doesn't need that scale, and it'd be complexity without a corresponding interview story to back it up.
+- **In-memory _signaling_ state** (`connections`/`roomParticipants`/`socketSessions` in `socketManager.js`) lives only in the Node process's memory — multiple backend instances behind a load balancer would each have a disjoint view of who's connected to which room. (Note this is narrower than it used to be: meeting/participant/chat _data_ is now in MongoDB and survives a restart; only the live "who's currently connected" mesh state is in-memory.) Scaling horizontally would need Socket.IO's Redis adapter or similar — deliberately not added here since this project doesn't need that scale, and it'd be complexity without a corresponding interview story to back it up.
 - **Mesh topology WebRTC** — every participant opens a direct `RTCPeerConnection` to every other participant, so bandwidth/CPU cost grows roughly O(n²) with room size. Fine for small calls (2–5 people); would need an SFU (e.g. mediasoup, LiveKit) for larger rooms.
 - **Frontend bundle is unsplit** (~640 kB / ~205 kB gzipped). Vite warns about this on build. Route-based `React.lazy()` code-splitting (e.g. splitting `MeetingRoom` and the MUI-heavy `Authentication` page out of the initial bundle) would address it if load time became a concern.
 - **Tests mock the database layer** rather than running against a real one (see [Testing](#testing)) — a deliberate speed/simplicity tradeoff for a project this size; `mongodb-memory-server` would be the natural addition for true integration coverage in CI.

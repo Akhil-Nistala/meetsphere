@@ -65,7 +65,9 @@ const joinMeeting = asyncHandler(async (req, res) => {
     // ascending would return the *oldest* N); reverse back to chronological
     // order so the chat panel reads top-to-bottom.
     const [participants, latestMessages] = await Promise.all([
-        Participant.find({ meeting: meeting._id, leftAt: null }).select("user name micOn cameraOn joinedAt"),
+        Participant.find({ meeting: meeting._id, leftAt: null }).select(
+            "user name micOn cameraOn joinedAt"
+        ),
         Message.find({ meeting: meeting._id })
             .sort({ createdAt: -1 })
             .limit(RECENT_MESSAGE_LIMIT)
@@ -144,7 +146,9 @@ const getHistory = asyncHandler(async (req, res) => {
         { $match: { meeting: { $in: meetingIds } } },
         { $group: { _id: "$meeting", count: { $addToSet: "$user" } } }
     ]);
-    const countByMeeting = new Map(participantCounts.map((c) => [c._id.toString(), c.count.length]));
+    const countByMeeting = new Map(
+        participantCounts.map((c) => [c._id.toString(), c.count.length])
+    );
 
     const data = meetings.map((meeting) => ({
         meetingCode: meeting.meetingCode,

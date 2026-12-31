@@ -76,10 +76,16 @@ export default function Authentication() {
             </Avatar>
 
             <div>
-              <Button variant={formState === 0 ? "contained" : "text"} onClick={() => setFormState(0)}>
+              <Button
+                variant={formState === 0 ? "contained" : "text"}
+                onClick={() => setFormState(0)}
+              >
                 Sign In
               </Button>
-              <Button variant={formState === 1 ? "contained" : "text"} onClick={() => setFormState(1)}>
+              <Button
+                variant={formState === 1 ? "contained" : "text"}
+                onClick={() => setFormState(1)}
+              >
                 Sign Up
               </Button>
             </div>
@@ -138,7 +144,12 @@ export default function Authentication() {
         </Grid>
       </Grid>
 
-      <Snackbar open={open} autoHideDuration={4000} onClose={() => setOpen(false)} message={message} />
+      <Snackbar
+        open={open}
+        autoHideDuration={4000}
+        onClose={() => setOpen(false)}
+        message={message}
+      />
     </ThemeProvider>
   );
 }
